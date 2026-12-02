@@ -1,0 +1,59 @@
+--- a/cubevp/cubevp.c
++++ b/cubevp/cubevp.c
+@@ -3651,6 +3651,20 @@
+ static u32 tagged_last_dp;	/* the frame the hook last ran for */
+ module_param(tagged_hits, ulong, 0444);
+ module_param(tagged_misses, ulong, 0444);
++/*
++ * hold_ms: a frame on screen the brain has no curve for (a look-ahead miss, mostly protected video) keeps the last
++ * look-ahead curve, for up to hold_ms after it was last hit, instead of dropping for a frame or two to the base
++ * curve, which flashes the picture. 0: off (the old fallback).
++ */
++static int hold_ms = 250;
++module_param(hold_ms, int, 0644);
++static unsigned long hold_used;	/* frames shown with a held curve */
++module_param(hold_used, ulong, 0444);
++static struct {
++	u64 t_ns;
++	u32 gain[CUBEVP_GAINS], cg[CUBEVP_CGAIN], oe[CUBEVP_GAINS];
++	bool valid, cg_use, oe_own;
++} held;
+ 
+ static bool la_logging(void)
+ {
+@@ -4710,8 +4724,33 @@
+ 				if (hd)
+ 					hd_keyed++;
+ 			}
+-		} else if (source == CUBEVP_SRC_USER && dp != tagged_last_dp) {
+-			tagged_misses++;
++			memcpy(held.gain, gain, sizeof(held.gain));
++			held.cg_use = cg_use;
++			if (cg_use)
++				memcpy(held.cg, cg, sizeof(held.cg));
++			held.oe_own = oe_own;
++			if (oe_own)
++				memcpy(held.oe, oe, sizeof(held.oe));
++			held.t_ns = ktime_get_ns();
++			held.valid = true;
++		} else if (source == CUBEVP_SRC_USER) {
++			int hms = READ_ONCE(hold_ms);
++
++			if (dp != tagged_last_dp)
++				tagged_misses++;
++			if (hms > 0 && held.valid && ktime_get_ns() - held.t_ns < (u64)hms * 1000000ull) {
++				/* vt_curve stays 0: a held curve reads in vtrace as source 3 with no curve key */
++				memcpy(gain, held.gain, sizeof(held.gain));
++				cg_use = held.cg_use;
++				if (cg_use)
++					memcpy(cg, held.cg, sizeof(cg));
++				oe_own = held.oe_own;
++				if (oe_own)
++					memcpy(oe, held.oe, sizeof(oe));
++				source = CUBEVP_SRC_AHEAD;
++				if (dp != tagged_last_dp)
++					hold_used++;
++			}
+ 		}
+ 		tagged_last_dp = dp;
+ 	}
