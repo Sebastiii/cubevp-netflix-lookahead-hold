@@ -65,6 +65,18 @@ Seen twice after rebooting the Cube: the projector shows the top-left part of th
 
 So the output mode doesn't match the OSD. Opening Kodi (it switches the mode) fixes it: afterwards `2160p24hz`, `444,8bit`, and the GUI is fine again when leaving Kodi. I can't tell yet who sets 720p at boot (cubevpd's mode sequence or Fire OS). If you have an idea where to look, I'll grab the logs on the next one.
 
+**Update, a lead from the cubevpd log** (no timestamps, and the boot kmsg had already rotated): both times the 720p comes right after one of your HPD re-plugs:
+
+```
+cubevpd: apps told Dolby Vision, HDR10 and HLG (re-plugged)
+output: 720p60hz 422,8bit (was 720p60hz rgb,8bit)
+...
+cubevpd: apps told Dolby Vision, for Kodi (re-plugged)
+output: 720p24hz 422,8bit (was 720p60hz rgb,8bit)
+```
+
+So my guess: after the re-plug, the output falls back to the safe **720p60 RGB** mode (EDID not readable yet, AVR still busy?), and cubevpd then only fixes the colour format (RGB -> 4:2:2) but keeps the 720p, while Android stays in 2160p. Maybe cubevpd could also put the resolution back when the output comes back at 720p after a re-plug while the UI is at 2160p? 🙂 I'll grab the kmsg right away next time it happens.
+
 ## 6. Short flashes: not only on HDMI-IN, also on the GUI
 
 The short flashes I reported on HDMI-IN also happen **on the home screen/GUI** (seen today, no video playing). So they are probably not tone-mapping related, more an HDMI link / sync / HDCP thing (or the AVR/projector). As before, nothing shows in kmsg or in the cubevpd log when it happens. I'll keep an eye on it.
