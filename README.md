@@ -77,6 +77,28 @@ output: 720p24hz 422,8bit (was 720p60hz rgb,8bit)
 
 So my guess: after the re-plug, the output falls back to the safe **720p60 RGB** mode (EDID not readable yet, AVR still busy?), and cubevpd then only fixes the colour format (RGB -> 4:2:2) but keeps the 720p, while Android stays in 2160p. Maybe cubevpd could also put the resolution back when the output comes back at 720p after a re-plug while the UI is at 2160p? 🙂 I'll grab the kmsg right away next time it happens.
 
+**Update 2, reproduced with the kmsg** (reboot at 15:21, kmsg and the mode read every 2 s from boot; lines in [`traces/boot-720p-kmsg.txt`](traces/boot-720p-kmsg.txt)). The boot logo and the home screen are fine at first (2160p60 4:2:0). The zoom comes ~30 s in, right after your re-plug. And it's a bit different from my guess: Android **does** put 2160p back, then something writes the old 720p over it:
+
+| kmsg time | what happens | from |
+|---|---|---|
+| 8-28 s | `2160p60hz420 420,8bit`, all fine | Android |
+| 28.61 s | `fake plug 0` -> `dummy_l` | re-plug (`apps told HDR10 and HLG, not Dolby Vision (re-plugged)`) |
+| 30.11 s | `fake plug 1` -> hdmitx picks `valid_mode 720p60hz`, `setting hdmi mode 720p60hz 444,8bit` | kernel, fallback mode at plug time |
+| 30.66 s | `vout: vmode set to 2160p60hz420`, `setting hdmi mode 2160p60hz 420,8bit` | Android, **correct** |
+| 31.15 s | `vout: vmode set to 720p60hz`, `setting hdmi mode 720p60hz 420,8bit` | a direct write to `display/mode` (no `valid_mode` lines before it) |
+| 33.23 s | `vout: vmode set to 720p60hz`, `setting hdmi mode 720p60hz 422,12bit` | same |
+
+The two 720p writes match the cubevpd log of that boot, one line each:
+
+```
+output: 720p60hz 422,12bit (was 720p60hz 444,8bit)
+output: 720p60hz 422,12bit (was 720p60hz 420,8bit)
+```
+
+So my reading: cubevpd reads the output mode in the short window where it is in the 720p fallback (between `fake plug 1` and Android's 2160p, ~0.5 s). Then, when it sets its colour format (4:2:2 12-bit), it writes that old resolution back too, over the 2160p that Android has just set. Android still thinks it's in 2160p, so the screen is zoomed. It stays like that (still 720p60 at 291 s), until Kodi changes the mode.
+
+Maybe cubevpd could read `display/mode` again just before writing, or keep the current resolution and only change the colour format? This boot ran with the hold module, but that one only touches the tone curve, so I don't think it plays a part.
+
 ## 6. Short flashes: not only on HDMI-IN, also on the GUI
 
 The short flashes I reported on HDMI-IN also happen **on the home screen/GUI** (seen today, no video playing). So they are probably not tone-mapping related, more an HDMI link / sync / HDCP thing (or the AVR/projector). As before, nothing shows in kmsg or in the cubevpd log when it happens. I'll keep an eye on it.
@@ -99,6 +121,7 @@ The short flashes I reported on HDMI-IN also happen **on the home screen/GUI** (
     | 620-669 s | *Monte Cristo* again, A/B | 0 |
 
   - `tr-*.txt` columns: time, then the params listed on the first line (`tagged_hits`, `tagged_misses`, `hold_used` are the last three).
+  - `boot-720p-kmsg.txt`: point 5, the HDMI output lines of the kmsg during the boot where the 720p came back, plus the matching cubevpd log lines.
 
 ---
 

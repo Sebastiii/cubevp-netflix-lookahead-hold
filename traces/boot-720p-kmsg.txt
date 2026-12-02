@@ -1,0 +1,45 @@
+# Cube boot 2026-12-02 15:21, cubevp a581177 + hold. kmsg lines about the HDMI output only (28-34 s).
+[   27.139007] load module: cubevp
+[   28.611995] hdmitx: fake plug 0
+[   28.616379] hdmitx: store ll_user_set_mode as auto
+[   28.617105] hdmitx: valid_mode dummy_lrgb,8bit
+[   28.619601] vout: vmode set to dummy_l
+[   28.637532] vout: new mode dummy_l set ok
+[   28.640958] vout: vmode set to dummy_l
+[   28.642073] vout: vmode set to dummy_l
+[   30.113965] hdmitx: fake plug 1
+[   30.117073] hdmitx: valid_mode 720p60hz
+[   30.117546] hdmitx: store ll_user_set_mode as auto
+[   30.118134] hdmitx: valid_mode 720p60hz444,8bit
+[   30.120294] vout: vmode set to dummy_l
+[   30.122148] vout: vmode set to 720p60hz
+[   30.130778] setting hdmi mode 720p60hz 444,8bit
+[   30.184631] vout: new mode 720p60hz set ok
+[   30.419168] hdmitx: valid_mode 2160p60hz420444,8bit
+[   30.419476] hdmitx: valid_mode 2160p60hz420420,8bit
+[   30.542524] vout: vmode set to null
+[   30.647201] vout: new mode null set ok
+[   30.648617] vout: vmode set to dummy_l
+[   30.651508] vout: new mode dummy_l set ok
+[   30.655549] vout: vmode set to 2160p60hz420
+[   30.664369] setting hdmi mode 2160p60hz 420,8bit
+[   30.720606] vout: new mode 2160p60hz420 set ok
+[   31.148781] vout: vmode set to 720p60hz
+[   31.168501] setting hdmi mode 720p60hz 420,8bit
+[   31.220883] vout: new mode 720p60hz set ok
+[   31.705892] hdcptx: hdcptx2: auth done
+[   32.002002] hdcptx: hdcptx2: auth done
+[   32.298432] hdcptx: hdcptx2: auth done
+[   32.595350] hdcptx: hdcptx2: auth done
+[   32.892427] hdcptx: hdcptx2: auth done
+[   32.894259] hdcptx: hdcptx: 2, auth was failing, after retry auth is: 1
+[   33.177085] hdcptx: hdcptx2: auth done
+[   33.206259] hdcptx: hdcptx: 2, auth was failing, after retry auth is: 1
+[   33.226275] vout: vmode set to 720p60hz
+[   33.246262] setting hdmi mode 720p60hz 422,12bit
+[   33.297842] vout: new mode 720p60hz set ok
+
+# cubevpd.log, same boot
+cubevpd: apps told HDR10 and HLG, not Dolby Vision (re-plugged)
+output: 720p60hz 422,12bit (was 720p60hz 444,8bit)
+output: 720p60hz 422,12bit (was 720p60hz 420,8bit)
